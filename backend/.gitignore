@@ -21,6 +21,7 @@ obj/
 .env
 .env.*
 appsettings.Development.json
+appsettings.json
 
 # Logs
 *.log
@@ -28,4 +29,4 @@ appsettings.Development.json
 # dotnet tools
 **/.store/
 **/.tools/
-**/.package/
+**/.package/backend/appsettings.json
