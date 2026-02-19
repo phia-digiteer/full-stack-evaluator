@@ -1,63 +1,94 @@
+using System.Security.Claims;
+using System.Threading.Tasks;
+using Mediator;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Threading.Tasks;
+using task_manager_api.Core.Features.TaskItems.Commands;
+using task_manager_api.Core.Features.TaskItems.Queries;
+using task_manager_api.Domain.Models;
+using task_manager_api.Infrastructure.Data;
 
-using TaskManager.Models;
-using TaskManager.Data;
+
+/***
+
+    Applied CQRS pattern for better 
+    readability and seperation of concerns.
+
+    by: Kevin F. Macalalag
+
+***/
 namespace TaskManager.API
 {
-    [Route("tasks")]
+    [Authorize]
+    [Route("api/tasks")]
     [ApiController]
-    public class TasksController : ControllerBase
+    public class TasksController(IMediator mediator) : ControllerBase
     {
-        private readonly ApplicationDbContext _context;
-
-        public TasksController(ApplicationDbContext context)
-        {
-            _context = context;
-        }
+        private readonly IMediator _mediator = mediator;
 
         [HttpGet]
         public async Task<IActionResult> Get()
         {
-            
-            var tasks = await _context.Tasks.ToListAsync();
-            return Ok(tasks);
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (userId == null)
+                return Unauthorized("Invalid token");
+
+            var result = await _mediator.Send(new GetTasksCommand());
+            if (!result.IsSuccess)
+                return BadRequest();
+
+            return Ok(result.Data!);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] TaskItem task)
+        public async Task<IActionResult> Create([FromBody] CreateTaskRequest request)
         {
-            
-            _context.Tasks.Add(task);
-            await _context.SaveChangesAsync();
-            return CreatedAtAction(nameof(Get), new { id = task.Id }, task);
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (userId == null)
+                return Unauthorized("Invalid token");
+
+            var result = await _mediator.Send(
+                new CreateTaskCommand(request.UserId, request.Title, request.IsDone));
+
+            if (!result.IsSuccess)
+                return BadRequest();
+
+            return CreatedAtAction(nameof(Get), new { id = result.Data!.Id }, result.Data!);
         }
 
-        [HttpPut("{id}")] 
-        public async Task<IActionResult> Update(int id, [FromBody] TaskItem updated)
+        [HttpPut("{id}")]
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateTaskRequest updated)
         {
-            var task = await _context.Tasks.FindAsync(id);
-            if (task == null) return NotFound();
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            task.Title = updated.Title;
-            task.IsDone = updated.IsDone;
-            await _context.SaveChangesAsync();
+            if (userId == null)
+                return Unauthorized("Invalid token");
 
-            return Ok(task);
+            var result = await _mediator.Send(new UpdateTaskCommand(id, updated));
+            if (!result.IsSuccess)
+                return BadRequest();
+
+            return Ok(result.Data!);
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var task = await _context.Tasks.FindAsync(id);
-            if (task == null) return NotFound();
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            _context.Tasks.Remove(task);
-            await _context.SaveChangesAsync();
+            if (userId == null)
+                return Unauthorized("Invalid token");
 
-            return NoContent();
+            if (id < 0)
+                return BadRequest();
+
+            return Ok(await _mediator.Send(new DeleteTaskCommand(id)));
         }
     }
+
+    public record CreateTaskRequest(int UserId, string Title, bool IsDone) { }
 }
