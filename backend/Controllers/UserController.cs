@@ -20,11 +20,6 @@ namespace task_manager_api.Controllers
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized("Invalid token");
-
             var result = await _mediator.Send(new GetUserCommand(id));
             if (!result.IsSuccess)
                 return BadRequest();
@@ -44,11 +39,6 @@ namespace task_manager_api.Controllers
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] UserRequest request)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized("Invalid token");
-
             var result = await _mediator.Send(
                 new CreateUserCommand(request.Email, request.Password));
 
@@ -61,11 +51,6 @@ namespace task_manager_api.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UserRequest updated)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized("Invalid token");
-
             var result = await _mediator.Send(new UpdateEmailCommand(id, updated.Email));
             if (!result.IsSuccess)
                 return BadRequest();

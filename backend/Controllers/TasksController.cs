@@ -31,11 +31,6 @@ namespace TaskManager.API
         [HttpGet]
         public async Task<IActionResult> Get()
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized("Invalid token");
-
             var result = await _mediator.Send(new GetTasksCommand());
             if (!result.IsSuccess)
                 return BadRequest();
@@ -46,11 +41,6 @@ namespace TaskManager.API
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateTaskRequest request)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized("Invalid token");
-
             var result = await _mediator.Send(
                 new CreateTaskCommand(request.UserId, request.Title, request.IsDone));
 
@@ -63,11 +53,6 @@ namespace TaskManager.API
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTaskRequest updated)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized("Invalid token");
-
             var result = await _mediator.Send(new UpdateTaskCommand(id, updated));
             if (!result.IsSuccess)
                 return BadRequest();
@@ -78,11 +63,6 @@ namespace TaskManager.API
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
-            if (userId == null)
-                return Unauthorized("Invalid token");
-
             if (id < 0)
                 return BadRequest();
 
